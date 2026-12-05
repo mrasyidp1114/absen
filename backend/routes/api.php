@@ -17,11 +17,21 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
 
+    // Harus didaftarkan sebelum apiResource('siswa'), agar tidak tertangkap oleh siswa/{siswa}.
+    Route::middleware('role:siswa')->group(function () {
+        Route::get('/siswa/jadwal-hari-ini', [AbsenScanController::class, 'jadwalHariIni']);
+        Route::post('/absen/scan', [AbsenScanController::class, 'scan']);
+        Route::get('/riwayat-absensi', [AbsenScanController::class, 'riwayat']);
+    });
+
+    // Daftar mapel juga dibutuhkan guru untuk filter rekap.
+    Route::get('/mapel', [MapelController::class, 'index'])->middleware('role:admin,guru');
+
     Route::middleware('role:admin')->group(function () {
         Route::apiResource('kelas', KelasController::class)->parameters(['kelas' => 'kelas']);
         Route::apiResource('siswa', SiswaController::class);
         Route::apiResource('guru', GuruController::class);
-        Route::apiResource('mapel', MapelController::class);
+        Route::apiResource('mapel', MapelController::class)->except(['index']);
         Route::apiResource('jadwal', JadwalController::class);
     });
 
@@ -32,12 +42,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/sesi/{sesi}', [SesiAbsensiController::class, 'show']);
         Route::patch('/sesi/{sesi}/tutup', [SesiAbsensiController::class, 'tutup']);
         Route::post('/sesi/{sesi}/absen-manual', [SesiAbsensiController::class, 'absenManual']);
-    });
-
-    Route::middleware('role:siswa')->group(function () {
-        Route::get('/siswa/jadwal-hari-ini', [AbsenScanController::class, 'jadwalHariIni']);
-        Route::post('/absen/scan', [AbsenScanController::class, 'scan']);
-        Route::get('/riwayat-absensi', [AbsenScanController::class, 'riwayat']);
     });
 
     Route::middleware('role:admin,guru')->group(function () {
